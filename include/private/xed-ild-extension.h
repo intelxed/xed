@@ -28,5 +28,8 @@ void xed_ild_ext_seg_fixup(xed_decoded_inst_t* d,
                            xed_uint8_t last_seg,
                            xed_uint8_t last_seg64);
 
+/// Returns true if the given EVEX map number carries APX SCC-bearing instructions.
+xed_bool_t xed_ild_ext_scc_map(xed_uint_t eff_map);
+
 #endif
 

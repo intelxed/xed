@@ -1,6 +1,6 @@
 /* BEGIN_LEGAL 
 
-Copyright (c) 2025 Intel Corporation
+Copyright (c) 2026 Intel Corporation
 
   Licensed under the Apache License, Version 2.0 (the "License");
   you may not use this file except in compliance with the License.
@@ -27,7 +27,13 @@ END_LEGAL */
 # include <sys/types.h>
 # include <sys/stat.h>
 # include <fcntl.h>
-#include <cpuid.h>
+#endif
+#if !defined(XED_HOST_NON_X86)
+# if defined(_MSC_VER)
+#  include <intrin.h>
+# else
+#  include <cpuid.h>
+# endif
 #endif
 #include <ctype.h>
 #include <stdlib.h>
@@ -1713,16 +1719,23 @@ void xed_print_intel_asm_emit(const xed_uint8_t* array, unsigned int olen) {
 
 /////////////////////////////////////
 
-void get_cpuid(xed_uint32_t leaf, xed_uint32_t subleaf, 
-               xed_uint32_t* eax, xed_uint32_t* ebx, xed_uint32_t* ecx, xed_uint32_t* edx) {
-#if defined(XED_MAC) || defined(XED_LINUX) || defined(XED_BSD)
-    __cpuid_count(leaf, subleaf, eax, ebx, ecx, edx);
-#else
+xed_bool_t get_cpuid(xed_uint32_t leaf, xed_uint32_t subleaf, 
+                     xed_uint32_t* eax, xed_uint32_t* ebx, xed_uint32_t* ecx, xed_uint32_t* edx) {
+#if defined(XED_HOST_NON_X86)
+    (void)leaf;
+    (void)subleaf;
+    *eax = *ebx = *ecx = *edx = 0;
+    return 0;
+#elif defined(_MSC_VER)
     int cpu_info[4];
-    __cpuidex(cpu_info, leaf, subleaf);
+    __cpuidex(cpu_info, (int)leaf, (int)subleaf);
     *eax = (xed_uint32_t)cpu_info[0];
     *ebx = (xed_uint32_t)cpu_info[1];
     *ecx = (xed_uint32_t)cpu_info[2];
     *edx = (xed_uint32_t)cpu_info[3];
+    return 1;
+#else
+    __cpuid_count(leaf, subleaf, *eax, *ebx, *ecx, *edx);
+    return 1;
 #endif
 }

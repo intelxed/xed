@@ -1,6 +1,6 @@
 /* BEGIN_LEGAL 
 
-Copyright (c) 2020 Intel Corporation
+Copyright (c) 2026 Intel Corporation
 
   Licensed under the Apache License, Version 2.0 (the "License");
   you may not use this file except in compliance with the License.
@@ -31,12 +31,13 @@ END_LEGAL */
 #   endif
 #   if !defined(__INTEL_COMPILER)
        /* MSVS8 and later */
-#      if defined(_MSC_VER) && _MSC_VER >= 1400 && !defined(_M_IA64)
+#      if defined(_MSC_VER) && _MSC_VER >= 1400 && !defined(XED_HOST_NON_X86)
 #         include <intrin.h>
 #         pragma intrinsic(__rdtsc)
 #      endif
 #      if defined(__GNUC__)
-#         if defined(__i386__) || defined(i386) || defined(i686) || defined(__x86_64__)
+#         if (defined(__i386__) || defined(i386) || defined(i686) || defined(__x86_64__)) && \
+             !defined(XED_HOST_NON_X86)
 #             include <x86intrin.h>
 #         endif
 #      endif
@@ -46,7 +47,8 @@ END_LEGAL */
 static XED_INLINE  xed_uint64_t xed_get_time(void) {
     xed_union64_t ticks;
 #   if defined(__GNUC__) 
-#      if defined(__i386__) || defined(i386) || defined(i686) || defined(__x86_64__)
+#      if (defined(__i386__) || defined(i386) || defined(i686) || defined(__x86_64__)) && \
+          !defined(XED_HOST_NON_X86)
 #         if __GNUC__ >= 5 || (__GNUC__ == 4 && __GNUC_MINOR__ >= 9 && __GNUC_PATCHLEVEL__ >= 3)
                ticks.u64 = __rdtsc();
 #         else            
@@ -61,7 +63,7 @@ static XED_INLINE  xed_uint64_t xed_get_time(void) {
 #   endif
 #   if !defined(__INTEL_COMPILER)
 #      if !defined(XED_FOUND_RDTSC) && defined(_MSC_VER) && _MSC_VER >= 1400 && \
-                         !defined(_M_IA64) && !defined(_MANAGED)    /* MSVS7, 8 */
+                         !defined(XED_HOST_NON_X86) && !defined(_MANAGED)    /* MSVS7, 8 */
           ticks.u64 = __rdtsc();
 #         define XED_FOUND_RDTSC
 #      endif

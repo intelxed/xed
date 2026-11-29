@@ -31,3 +31,9 @@ DEC ENC AMX_GNR      ; BUILDDIR/xed -64 -de c4e2786cc1   # TCMMRLFP16PS dst=src2
 DEC ENC AMX_GNR      ; BUILDDIR/xed -64 -de c4e2706cc1   # TCMMRLFP16PS src1=src2 -> UD
 DEC ENC AMX          ; BUILDDIR/xed -64 -e tileloadd tmm0 mem0:rbp
 DEC ENC ACE          ; BUILDDIR/xed -64 -d 62b68c409584f500000010
+# TOP1PD A-source is an even-aligned ZMM pair: odd base registers neither decode nor encode.
+DEC ENC ACE_V2       ; BUILDDIR/xed -64 -de 62F2E74848CA                        # even base zmm2 (zmm2+1)
+DEC     ACE_V2       ; BUILDDIR/xed -64 -d 62F2E74848CB                         # odd base zmm3
+ENC     ACE_V2       ; BUILDDIR/xed -64 -e TOP1PD TMM1 ZMM30 ZMM3               # even base, high register
+ENC     ACE_V2       ; BUILDDIR/xed -64 -e TOP1PD TMM1 ZMM3 ZMM3                # odd base
+ENC     ACE_V2       ; BUILDDIR/xed -64 -e TOP1PD TMM1 ZMM31 ZMM3               # odd base, high register

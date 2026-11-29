@@ -177,6 +177,11 @@ void xed_enc2_invalid_zmm(xed_uint_t mode, xed_reg_enum_t reg,const char* argnam
     if (mode != 64 && reg >= XED_REG_ZMM8)
         xed_enc2_error("Bad zmm %s arg_name %s in function %s", xed_reg_enum_t2str(reg), argname, pfn);
 }
+void xed_enc2_invalid_zmm_align2(xed_uint_t mode, xed_reg_enum_t reg,const char* argname,const char* pfn) {
+    xed_enc2_invalid_zmm(mode, reg, argname, pfn);
+    if ((reg - XED_REG_ZMM_FIRST) & 1)
+        xed_enc2_error("Bad zmm %s (must be even) arg_name %s in function %s", xed_reg_enum_t2str(reg), argname, pfn);
+}
 
 xed_bool_t xed_enc2_check_args = 1;
 void xed_enc2_set_check_args(xed_bool_t on) {

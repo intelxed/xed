@@ -136,7 +136,7 @@ def gnu_secured_build(env: dict) -> str:
             ### Position Independent Code ###
             # Generates position-independent code during the compilation phase
             flags += ' -fPIC'
-            if not env['debug']:
+            if not env['debug'] and not env.on_mac():
                 ### Stack and Heap Overlap Protection ###
                 # Enables Read-Only Relocation (RELRO) and Immediate Binding protections
                 env.add_to_var('LINKFLAGS','-Wl,-z,relro,-z,now')

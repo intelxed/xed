@@ -1,6 +1,6 @@
 #BEGIN_LEGAL
 #
-#Copyright (c) 2025 Intel Corporation
+#Copyright (c) 2026 Intel Corporation
 #
 #  Licensed under the Apache License, Version 2.0 (the "License");
 #  you may not use this file except in compliance with the License.
@@ -200,7 +200,8 @@ DEC                  ; BUILDDIR/xed-dec -chip I286 da c0
 DEC                  ; BUILDDIR/xed-dec -chip PENTIUMPRO da c0
 DEC                  ; BUILDDIR/xed-dec -chip SALTWELL da c0
 DEC                  ; BUILDDIR/xed-dec-control -xml f0 00 00
-DEC                  ; BUILDDIR/xed-dec-control 8B 44 18 00
+# -host-check: live check of host CPUID/RDTSC on x86 (expected to fail on non-x86 hosts, which are not validated)
+DEC                  ; BUILDDIR/xed-dec-control -host-check 8B 44 18 00
 DEC                  ; BUILDDIR/xed-dec-control -no-unit-scale 8B 44 18 00
 DEC                  ; BUILDDIR/xed-dec -chip PENTIUM    a7
 DEC                  ; BUILDDIR/xed-dec -chip PENTIUM    f3 a7

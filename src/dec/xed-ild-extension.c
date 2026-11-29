@@ -29,3 +29,9 @@ void xed_ild_ext_seg_fixup(xed_decoded_inst_t* d,
 {
     (void)d; (void)last_seg; (void)last_seg64;
 }
+
+/* Indicates which instruction maps carry SCC-bearing encodings. */
+xed_bool_t xed_ild_ext_scc_map(xed_uint_t eff_map)
+{
+    return eff_map == 4;
+}

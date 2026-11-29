@@ -60,6 +60,7 @@ xed_modify_chip_features(xed_chip_features_t* p,
     const unsigned int f = XED_CAST(unsigned int,isa_set);
     const unsigned int n = f / 64;
     const unsigned int r = f - (64 * n);
+    api_check(isa_set > XED_ISA_SET_INVALID && isa_set < XED_ISA_SET_LAST);
     xed_assert(n < XED_FEATURE_VECTOR_MAX);
     set_bit(p->f+n, r, present);
 }

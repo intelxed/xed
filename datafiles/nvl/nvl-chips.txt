@@ -18,10 +18,14 @@
 
 NOVA_LAKE:               \
   ALL_OF(PANTHER_LAKE)   \
+  NOT(KEYLOCKER)         \
+  NOT(KEYLOCKER_WIDE)    \
   SM4_128                \
   SM4_256                \
   SM4_512                \
   MOVRS                  \
+  ICACHE_PREFETCH        \
+  ENQCMD                 \
   ########### AVX10.1 ###########
   AVX512F_SCALAR        \
   AVX512F_128N          \

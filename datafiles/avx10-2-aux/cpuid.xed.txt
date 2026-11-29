@@ -16,6 +16,8 @@
 #  
 #END_LEGAL
 
-XED_ISA_SET_AVX10_V2_AUX_128      : avx10_v2_aux.24.1.ecx.3 avx10_enabled.7.1.edx[19]
-XED_ISA_SET_AVX10_V2_AUX_256      : avx10_v2_aux.24.1.ecx.3 avx10_enabled.7.1.edx[19]
-XED_ISA_SET_AVX10_V2_AUX_512      : avx10_v2_aux.24.1.ecx.3 avx10_enabled.7.1.edx[19]
+# ECX[3] covers ACE parts (ACE v1 requires AVX10_V2_AUX) and 
+# AVX10 parts before 10.3
+XED_ISA_SET_AVX10_V2_AUX_128, FBIT : avx10_v2_aux.24.1.ecx[3]
+XED_ISA_SET_AVX10_V2_AUX_256, FBIT : avx10_v2_aux.24.1.ecx[3]
+XED_ISA_SET_AVX10_V2_AUX_512, FBIT : avx10_v2_aux.24.1.ecx[3]

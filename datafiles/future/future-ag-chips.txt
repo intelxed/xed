@@ -25,4 +25,22 @@ FUTURE_AG:                      \
     ACE_1                       \
     AVX10_V2_AUX_128            \
     AVX10_V2_AUX_256            \
-    AVX10_V2_AUX_512
+    AVX10_V2_AUX_512            \
+    ########### ACE v2 ###########
+    ACE_2                       \
+    ACE_OP_FP16                 \
+    ACE_OP_FP32                 \
+    ACE_OP_FP64                 \
+    ########### AVX10.3 ###########
+    AVX10_CVT_BF16_128          \
+    AVX10_CVT_BF16_256          \
+    AVX10_CVT_BF16_512          \
+    AVX10_INT4_FP4_128          \
+    AVX10_INT4_FP4_256          \
+    AVX10_INT4_FP4_512          \
+    AVX10_VPINTERLEAVE_128      \
+    AVX10_VPINTERLEAVE_256      \
+    AVX10_VPINTERLEAVE_512      \
+    AVX10_BMM_128               \
+    AVX10_BMM_256               \
+    AVX10_BMM_512

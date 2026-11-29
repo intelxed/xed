@@ -2,7 +2,7 @@
 # -*- python -*-
 #BEGIN_LEGAL
 #
-#Copyright (c) 2025 Intel Corporation
+#Copyright (c) 2026 Intel Corporation
 #
 #  Licensed under the Apache License, Version 2.0 (the "License");
 #  you may not use this file except in compliance with the License.
@@ -102,6 +102,10 @@ xmm_not64 = [ 'XMM{}'.format(i) for i in range(0,8)]
 ymm_not64 = [ 'YMM{}'.format(i) for i in range(0,8)]
 zmm_not64 = [ 'ZMM{}'.format(i) for i in range(0,8)]
 
+# even-numbered regs for _ALIGN2 register operands
+zmm_evex_m64_align2 = [ 'ZMM{}'.format(i) for i in range(0,32,2)]
+zmm_not64_align2 = [ 'ZMM{}'.format(i) for i in range(0,8,2)]
+
 tmm = [ 'TMM{}'.format(i) for i in range(0,8)]
 
 seg = 'ES CS SS DS FS GS'.split()
@@ -154,6 +158,7 @@ def set_test_gen_counters(env):
         'xmm_evex':  xmm_evex_m64 if env.mode==64 else xmm_not64,
         'ymm_evex':  ymm_evex_m64 if env.mode==64 else ymm_not64,
         'zmm_evex':  zmm_evex_m64 if env.mode==64 else zmm_not64,
+        'zmm_evex_align2':  zmm_evex_m64_align2 if env.mode==64 else zmm_not64_align2,
         # FIXME: avoiding CS because of MOV SEG limitation
         #'seg':  seg,
         'seg':  seg_no_cs,
@@ -316,6 +321,9 @@ def  get_zmm(env, ii):
         return gen_reg_simd_unified(env,'zmm_evex', True)
     return gen_reg(env,'zmm_evex')
 
+def  get_zmm_align2(env, ii):
+    return gen_reg(env,'zmm_evex_align2')
+
 def  get_tmm(env, ii):
     return gen_reg(env,'tmm')
 
@@ -400,6 +408,7 @@ arginfo2value_creator = {
      'xmm': get_xmm,
      'ymm': get_ymm,
      'zmm': get_zmm,
+     'zmm_align2': get_zmm_align2,
      'tmm': get_tmm,
      'kreg': get_kreg,
      'kreg!0': get_kreg_not0,

@@ -1,6 +1,6 @@
 #BEGIN_LEGAL
 #
-#Copyright (c) 2025 Intel Corporation
+#Copyright (c) 2026 Intel Corporation
 #
 #  Licensed under the Apache License, Version 2.0 (the "License");
 #  you may not use this file except in compliance with the License.
@@ -51,3 +51,4 @@ ENC     ; BUILDDIR/xed-enc-asmparse -q jmp 0x1000000
 ENC     ; BUILDDIR/xed-enc-asmparse -q -64 jz +0x10000000
 ENC     ; BUILDDIR/xed-enc-asmparse -q xbegin -0x00000010
 ENC AVX512X ; BUILDDIR/xed-enc-asmparse -q vaddps zmm0{k1}{z}, zmm1, [rax], {rne-sae}
+ENC AVX512X ; BUILDDIR/xed-enc-asmparse -q vaddps zmm0{k1}{z}, zmm1, [rax], {rn-sae}

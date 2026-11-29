@@ -1362,10 +1362,9 @@ static void evex_scanner(xed_decoded_inst_t* d)
                     // but all other non-APX EVEX instructions won't clear the NF/ND operands.
                     xed3_operand_set_nf(d, evex3.apx.nf);  // EVEX.mask[2] -> APX.NF
                     xed3_operand_set_nd(d, evex3.apx.nd);  // EVEX.bcrc    -> APX.ND
-                    if (xed3_operand_get_map(d) == 4) {
-                        // For CCMP/CTEST (currently MAP4 only). 
-                        // ILD has no mapping for opcode to CCMP/CTEST instructions. 
-                        // Therefore, always set the SCC operand. 
+                    if (xed_ild_ext_scc_map(eff_map)) {
+                        // ILD has no mapping for opcode to SCC-bearing instructions.
+                        // Therefore, always set the SCC operand.
                         // Note, APX pattern's NTs will clear it later if needed.
                         xed3_operand_set_scc(d, evex3.apx_scc.scc);
                     }

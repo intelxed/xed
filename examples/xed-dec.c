@@ -1,6 +1,6 @@
 /* BEGIN_LEGAL 
 
-Copyright (c) 2025 Intel Corporation
+Copyright (c) 2026 Intel Corporation
 
   Licensed under the Apache License, Version 2.0 (the "License");
   you may not use this file except in compliance with the License.
@@ -187,7 +187,7 @@ void print_misc(xed_decoded_inst_t* xedd) {
 #if defined(XED_SUPPORTS_AVX512)
     if (xed3_operand_get_sae(xedd))
     {
-        static char const* rounding_modes[5] = { "", "rne-sae", "rd-sae", "ru-sae", "rz-sae"};
+        static char const* rounding_modes[5] = { "", "rn-sae", "rd-sae", "ru-sae", "rz-sae"};
         int t = xed3_operand_get_roundc(xedd);
         printf("suppress-all-exceptions (SAE) set\n");
         if (t>0 && t<5) 

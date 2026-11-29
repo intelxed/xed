@@ -1,6 +1,6 @@
 #BEGIN_LEGAL
 #
-#Copyright (c) 2019 Intel Corporation
+#Copyright (c) 2026 Intel Corporation
 #
 #  Licensed under the Apache License, Version 2.0 (the "License");
 #  you may not use this file except in compliance with the License.
@@ -26,7 +26,7 @@ SAESTR(XED_OPERAND_SAE)::
 # AVX512 only has rounding with implied SAE
 ROUNDC(XED_OPERAND_ROUNDC)::
 0  -> ''
-1  -> '{rne-sae}'
+1  -> '{rn-sae}'
 2  -> '{rd-sae}'
 3  -> '{ru-sae}'
 4  -> '{rz-sae}'

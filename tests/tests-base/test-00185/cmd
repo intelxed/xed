@@ -1,1 +1,1 @@
- BUILDDIR/xed-dec-control 8B 44 18 00
+ BUILDDIR/xed-dec-control -host-check 8B 44 18 00

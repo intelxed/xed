@@ -2042,9 +2042,12 @@ def get_reg_type_fixed(op):
 orax = { 16:'ax', 32:'eax', 64:'rax' }
 oeax = { 16:'ax', 32:'eax', 64:'eax' }
 
-def get_opnd_types(env, ii, osz=0):
+def get_opnd_types(env: 'enc_env_t', ii: read_xed_db.inst_t, osz: int = 0,
+                   with_align: bool = False) -> list[str]:
     """Create meta-data about operands that can be used for generating
-       testing content."""
+       testing content. With with_align=True, operands whose NT lookup
+       function requires an aligned register index (_ALIGN<N>) are
+       reported as <type>_align<N>."""
     global orax, oeax
     s = []
     for op in _gen_opnds(ii):
@@ -2082,7 +2085,7 @@ def get_opnd_types(env, ii, osz=0):
             s.append('gpr{}'.format(env.asz))
             
         elif op_implicit_specific_reg(op):
-            pass # ignore
+            continue # ignore: appends no type, so skip the alignment step below
            
         elif op_tmm(op):
             s.append('tmm')
@@ -2132,6 +2135,11 @@ def get_opnd_types(env, ii, osz=0):
             s.append(get_implicit_operand_name(op))
         else:
             die("Unhandled operand {}".format(op))
+
+        # Mark an aligned register operand, e.g. 'zmm' -> 'zmm_align2'.
+        # s[-1] is the type that this operand just appended.
+        if with_align and op_reg_align(op) > 1:
+            s[-1] = '{}_align{}'.format(s[-1], op_reg_align(op))
     return s
 
     
@@ -2423,6 +2431,13 @@ def op_luf_start(op,s):
         if op.lookupfn_name.startswith(s):
             return True
     return False
+def op_reg_align(op) -> int:
+    """return N for _ALIGN<N> register lookup functions, 1 otherwise"""
+    if op.lookupfn_name:
+        m = re.search(r'_ALIGN(\d+)$', op.lookupfn_name)
+        if m:
+            return int(m.group(1))
+    return 1
 
 def gprv_implicit_orax(ii):
     for i,op in enumerate(_gen_opnds(ii)):
@@ -4731,9 +4746,14 @@ def create_evex_xyztmm_and_gpr(env,ii):
 
     for masking, osz in itertools.product(mask_versions, osz_list):
         opnd_sig = make_opnd_signature(env,ii,osz)
-        opnd_types_org = get_opnd_types(env,ii,osz)
-        # filter out masking/imm while maintaning order of allowed reg operands
-        reg_type_names = [name for name in opnd_types_org if name in REG_TYPES]
+        # filter out masking/imm while maintaning order of allowed reg operands.
+        # - arg_type_names keep alignment constraints (e.g. zmm_align2) for the
+        #   _chk arg checkers (enc2argcheck) and test generation (enc2test).
+        # - Encoding uses the base reg_type_names: the encoder is kept fast and
+        #   does not validate registers, so alignment is only checked by _chk.
+        arg_type_names = [name for name in get_opnd_types(env,ii,osz,with_align=True)
+                          if re.sub(r'_align\d+$','',name) in REG_TYPES]
+        reg_type_names = [re.sub(r'_align\d+$','',name) for name in arg_type_names]
         fname = "{}_{}_{}{}".format(enc_fn_prefix,
                                     ii.iclass.lower(),
                                     opnd_sig,
@@ -4741,7 +4761,7 @@ def create_evex_xyztmm_and_gpr(env,ii):
         fo = make_function_object(env,ii,fname)
         fo.add_comment("created by create_evex_xyztmm_and_gpr")
         fo.add_arg(arg_request,'req')
-        opnd_types = copy.copy(reg_type_names)
+        opnd_types = copy.copy(arg_type_names)
 
         fo.add_arg(arg_reg0,opnd_types.pop(0))
         if masking:
@@ -5503,6 +5523,26 @@ def create_enc_fn(env, ii):
         _enc_xop(env,ii)
     else:
         die("Unhandled encoding space: {}".format(ii.space))
+    check_aligned_reg_args(ii)
+
+
+def check_aligned_reg_args(ii: read_xed_db.inst_t) -> None:
+    """Die if a generated encoder function dropped an _ALIGN<N> register
+       operand constraint from its argument info (arg checks and tests rely on it)."""
+    expected = sorted(op_reg_align(op) for op in _gen_opnds(ii) if op_reg_align(op) > 1)
+    if not expected:
+        return
+    for fo in ii.encoder_functions:
+        actual = []
+        for arg,arginfo in fo.get_args():
+            m = re.search(r'_align(\d+)$', arginfo) if arginfo else None
+            if m:
+                actual.append(int(m.group(1)))
+        if sorted(actual) != expected:
+            die("Aligned register operand(s) not propagated to enc2 args for {} / {} in {}: "
+                "expected alignments {} got {}".format(ii.iclass, ii.iform,
+                                                       fo.get_function_name(),
+                                                       expected, sorted(actual)))
         
 def spew(ii) -> bool:
     """Print information about the instruction. Return value indicates whether enc2 supports the instruction"""

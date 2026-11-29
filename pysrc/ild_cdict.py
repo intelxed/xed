@@ -1,6 +1,6 @@
 #BEGIN_LEGAL
 #
-#Copyright (c) 2025 Intel Corporation
+#Copyright (c) 2026 Intel Corporation
 #
 #  Licensed under the Apache License, Version 2.0 (the "License");
 #  you may not use this file except in compliance with the License.
@@ -181,6 +181,7 @@ def get_state_op_widths(agi, state_space):
     widths_dict[_vd_token_7_ones] = 1
     widths_dict[_vd_token_1f_ones] = 1
     widths_dict[_rm_token_4] = 1
+    widths_dict[_mode_token_64] = 1
     widths_dict[_mask_token_n0] = 1
     widths_dict[_mask_token_zero] = 1
     #constraints on uimm0 operands are 8 bits width max
@@ -362,42 +363,77 @@ def _replace_VEXDEST_with_VD1F(cnames : set, ptrn_list : 'list[ild.pattern_t]'):
 
 _rm_token = 'RM'
 _rm_token_4 = 'RM4'
+_rm_all = frozenset(range(8))
+_rm_not4 = _rm_all - frozenset([4])
+
+def _rm4_values(ptrn):
+    """RM4 values (as a constraint dict) for the RM constraint of ptrn, or
+    None if the pattern distinguishes RM values other than RM==4 / RM!=4."""
+    if _rm_token not in ptrn.constraints:
+        return {0:True, 1:True}  # RM is a don't-care
+    cvals = frozenset(ptrn.constraints[_rm_token].keys())
+    if cvals == frozenset([4]):
+        return {1:True}
+    if cvals == _rm_not4:
+        return {0:True}
+    if cvals == _rm_all:
+        return {0:True, 1:True}
+    return None
+
 def _is_binary_RM_4(cnames, ptrn_list):
-    # ptrn_list is a list of ild.pattern_t.  Returns True if all
-    # patterns have just RM=4 as a constraint.
+    # ptrn_list is a list of ild.pattern_t.  Returns True if every
+    # pattern constrains RM only as RM=4, RM!=4 or not at all.
     if _rm_token not in cnames:
         return False
     for ptrn in ptrn_list:
-        # not all patterns have the _rm_token and querying the
-        # default-dictionary can add it. so we check first...
-        if _rm_token in ptrn.constraints:
-            cvals = ptrn.constraints[_rm_token]
-            if len(cvals) != 1:
-                # more than one constraint value
-                return False
-            elif 4 not in cvals: 
-                # one constraint value but it is not 4.
-                return False
-        else: # some pattern does not have and RM constraint
+        if _rm4_values(ptrn) is None:
             return False
-    # all have one constraint of RM=4.                
     return True
 
 def _replace_RM_with_RM4(cnames, ptrn_list):
-    # When we call this we know that all the patterns in the pattern
-    # list have RM=4 either from (a) RM[0b100] or (b) RM=4
-    # constraints.  The RM[0b100] is captured in prebindings (and the
-    # constraints, which is how we got here) and 3 raw 1, 0, 0 bits
-    # are present in the pattern.  This function does remove the RM
-    # from the cnames, but it doesn't really do anything to the
-    # ipattern.  So there is no need to search ipattern again
-    
+    # RM is replaced by the 1-bit RM4 (RM==4). The ipattern is not
+    # modified, only the constraints used for the hash.
+
     # ptrn_list is a list of ild.pattern_t
     cnames.remove(_rm_token)
     cnames.add(_rm_token_4)
     for ptrn in ptrn_list:
-        #print("B-ICLASS: {}".format(ptrn.ii.iclass))
-        ptrn.constraints[_rm_token_4] = {1:True}
+        ptrn.constraints[_rm_token_4] = _rm4_values(ptrn)
+
+_mode_token = 'MODE'
+_mode_token_64 = 'MODE64'
+_mode_all = frozenset(range(3))
+_mode_not64 = frozenset([0, 1])
+
+def _mode64_values(ptrn):
+    """MODE64 values (as a constraint dict) for the MODE constraint of
+    ptrn, or None if the pattern tells MODE=0 (16b) from MODE=1 (32b)."""
+    if _mode_token not in ptrn.constraints:
+        return {0:True, 1:True}  # MODE is a don't-care
+    cvals = frozenset(ptrn.constraints[_mode_token].keys())
+    if cvals == frozenset([2]):
+        return {1:True}          # mode64
+    if cvals == _mode_not64:
+        return {0:True}          # not64
+    if cvals == _mode_all:
+        return {0:True, 1:True}
+    return None
+
+def _is_binary_MODE64(cnames, ptrn_list):
+    # True if every pattern constrains MODE only as mode64, not64 or not
+    # at all, so 16b and 32b are interchangeable for the hash.
+    if _mode_token not in cnames:
+        return False
+    for ptrn in ptrn_list:
+        if _mode64_values(ptrn) is None:
+            return False
+    return True
+
+def _replace_MODE_with_MODE64(cnames, ptrn_list):
+    cnames.remove(_mode_token)
+    cnames.add(_mode_token_64)
+    for ptrn in ptrn_list:
+        ptrn.constraints[_mode_token_64] = _mode64_values(ptrn)
 
 _mask_token = 'MASK'
 _mask_token_n0 = 'MASK_NOT0'
@@ -483,6 +519,7 @@ mod3_repl=0
 vd7_repl=0
 vd1f_repl=0
 rm4_repl=0
+mode64_repl=0
 masknot0_repl=0
 mask0_repl=0
 
@@ -492,6 +529,7 @@ def replacement_stats():
                 ('VD7', vd7_repl),
                 ('VD1F', vd1f_repl),
                 ('RM4', rm4_repl),
+                ('MODE64', mode64_repl),
                 ('MASK!=0', masknot0_repl),
                 ('MASK=0',mask0_repl)]:
         s.append('{} {}'.format(x,y))
@@ -513,7 +551,7 @@ def _get_united_cdict(ptrn_list : list, state_space : dict[str, dict[int,bool]],
     This gets called with all the patterns for a specific map &
     opcode, but for all encoding spaces. So first we filter based on
     encoding space (vexvalid).    """
-    global mod3_repl, vd7_repl, vd1f_repl, rm4_repl, masknot0_repl, mask0_repl
+    global mod3_repl, vd7_repl, vd1f_repl, rm4_repl, mode64_repl, masknot0_repl, mask0_repl
     cnames = []
 
     # FIXME: 2019-10-30: patterns now know their vexvalid value and
@@ -550,6 +588,10 @@ def _get_united_cdict(ptrn_list : list, state_space : dict[str, dict[int,bool]],
     if _is_binary_RM_4(cnames, ptrns):
         rm4_repl += 1
         _replace_RM_with_RM4(cnames, ptrns)
+
+    if _is_binary_MODE64(cnames, ptrns):
+        mode64_repl += 1
+        _replace_MODE_with_MODE64(cnames, ptrns)
     # Hint for disabled optimization (Replaced with MASKNOT0())
     # if _is_binary_MASK_NOT0(cnames, ptrns):
     #     masknot0_repl += 1

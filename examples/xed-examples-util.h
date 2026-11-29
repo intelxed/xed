@@ -1,6 +1,6 @@
 /* BEGIN_LEGAL 
 
-Copyright (c) 2024 Intel Corporation
+Copyright (c) 2026 Intel Corporation
 
   Licensed under the Apache License, Version 2.0 (the "License");
   you may not use this file except in compliance with the License.
@@ -188,5 +188,6 @@ void xed_free_token_list(xed_str_list_t* token_list);
 void xed_print_intel_asm_emit(const xed_uint8_t* array, unsigned int olen);
 void xed_print_bytes_pseudo_op(const xed_uint8_t* array, unsigned int olen);
 
-void get_cpuid(xed_uint32_t leaf, xed_uint32_t subleaf, xed_uint32_t* eax, xed_uint32_t* ebx, xed_uint32_t* ecx, xed_uint32_t* edx);
+/* Returns 0 (and zeroed outputs) when CPUID is not available on the host */
+xed_bool_t get_cpuid(xed_uint32_t leaf, xed_uint32_t subleaf, xed_uint32_t* eax, xed_uint32_t* ebx, xed_uint32_t* ecx, xed_uint32_t* edx);
 #endif // file

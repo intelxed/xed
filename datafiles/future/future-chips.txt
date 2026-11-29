@@ -22,7 +22,7 @@
 # somethign up. 
 
 FUTURE:                         \
-    ALL_OF(DIAMOND_RAPIDS)      \
+    ALL_OF(CORAL_RAPIDS)        \
     ALL_OF(NOVA_LAKE)           \
     ALL_OF(CLEARWATER_FOREST)   \
     RAO_INT                     \

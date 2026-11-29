@@ -1,6 +1,6 @@
 #BEGIN_LEGAL
 #
-#Copyright (c) 2025 Intel Corporation
+#Copyright (c) 2026 Intel Corporation
 #
 #  Licensed under the Apache License, Version 2.0 (the "License");
 #  you may not use this file except in compliance with the License.
@@ -64,7 +64,7 @@ DFV_PARSER()::
     VEXDEST3=1 VEXDEST210=6 | DFV=14
     VEXDEST3=1 VEXDEST210=7 | DFV=15
 
-EVAPX_SCC()::
+EVAPX_SCC_DFV()::
     # - Clear Legacy reinterpreted bits by the SCC field and set EVEX sub-encoding space
     # - Set the DFV operand value
     true DFV_PARSER() | EVEX_APX_SCC MASK=0 VEXDEST4=0 NF=0 BCRC=0

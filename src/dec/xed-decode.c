@@ -192,6 +192,15 @@ xed_decode_finalize_operand_storage_fields(xed_decoded_inst_t* xds)
         }
     }
 
+#if defined(XED_APX)
+    // The early EVEX scanner speculatively decodes SCC for every instruction
+    // on a map that might carry SCC-bearing encodings.
+    // Clear it here unless EVVSPACE=2 (EVEX_APX_SCC) truly
+    // matched, so non-SCC residents of those maps don't keep stale bits.
+    if (xed3_operand_get_evvspace(xds) != 2)
+        xed3_operand_set_scc(xds, 0);
+#endif
+
     // Post-decode extension hook (overrideable by xedext via replace-source)
     xed_decode_finalize_ext(xds);
 }

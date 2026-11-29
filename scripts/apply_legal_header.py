@@ -257,7 +257,7 @@ def skip_file(file):
         return True
     
     # skip specific files
-    skip_list = ['misc/legal-header.txt', 'misc/API.NAMES.txt', 'misc/ci-branches.txt',
+    skip_list = ['misc/legal-header.txt', 'misc/ci-branches.txt',
                  '.github/workflows/exclude_external.txt', 'LICENSE', 'scripts/run-pylint-scan',
                  'examples/xed-rc-template.txt', 'docsrc/xed-doxygen-header.txt']
     for se in skip_list:

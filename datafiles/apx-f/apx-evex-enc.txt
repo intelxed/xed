@@ -1,6 +1,6 @@
 #BEGIN_LEGAL
 #
-#Copyright (c) 2025 Intel Corporation
+#Copyright (c) 2026 Intel Corporation
 #
 #  Licensed under the Apache License, Version 2.0 (the "License");
 #  you may not use this file except in compliance with the License.
@@ -118,7 +118,7 @@ DFV_PARSER()::
     otherwise    -> error
 
 
-EVAPX_SCC()::
+EVAPX_SCC_DFV()::
     true -> DFV_PARSER() EVEX_APX_SCC
 
 ######################################################

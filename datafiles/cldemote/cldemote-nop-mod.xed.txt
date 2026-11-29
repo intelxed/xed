@@ -29,13 +29,23 @@ EXTENSION : BASE
 ATTRIBUTES: NOP
 ISA_SET   : PPRO
 COMMENT   : memory form with MODRM.REG=0b000 and no refining prefix is CLDEMOTE
-PATTERN   : 0x0F 0x1C MOD[mm] MOD!=3 REG[0b000] RM[nnn] MODRM() f2_refining_prefix ENCDELETE
-OPERANDS  : MEM0:r:v REG0=GPRv_R():r
-IFORM     : NOP_MEMv_GPRv_0F1C
 PATTERN   : 0x0F 0x1C MOD[mm] MOD!=3 REG[0b000] RM[nnn] MODRM() osz_refining_prefix ENCDELETE
 OPERANDS  : MEM0:r:v REG0=GPRv_R():r
 IFORM     : NOP_MEMv_GPRv_0F1C
 PATTERN   : 0x0F 0x1C MOD[mm] MOD!=3 REG[1-7] RM[nnn] MODRM() osz_refining_prefix ENCDELETE
+OPERANDS  : MEM0:r:v REG0=GPRv_R():r
+IFORM     : NOP_MEMv_GPRv_0F1C
+}
+
+{
+ICLASS    : NOP
+UNAME     : NOP0F1C_REG0_F2
+CPL       : 3
+CATEGORY  : WIDENOP
+EXTENSION : BASE
+ATTRIBUTES: NOP
+ISA_SET   : PPRO
+PATTERN   : 0x0F 0x1C MOD[mm] MOD!=3 REG[0b000] RM[nnn] MODRM() f2_refining_prefix ENCDELETE
 OPERANDS  : MEM0:r:v REG0=GPRv_R():r
 IFORM     : NOP_MEMv_GPRv_0F1C
 }

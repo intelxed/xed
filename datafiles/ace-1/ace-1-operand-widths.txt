@@ -20,3 +20,4 @@
 #oc2-code    XTYPE     width16 width32 width64 (if only one width is shown, it is for all widths)
 
 oo             u64          128
+t1k            u8           1024  # bytes (1 KB tile)

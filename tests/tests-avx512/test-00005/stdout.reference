@@ -5,6 +5,6 @@ EXTENSION:  AVX512EVEX
 IFORM:      VCVTSS2SI_GPR32i32_XMMf32_AVX512
 ISA_SET:    AVX512F_SCALAR
 ATTRIBUTES: MXCSR SIMD_SCALAR 
-SHORT:      vcvtss2si esi{rz-sae}, xmm0
+SHORT:      vcvtss2si esi, xmm0, {rz-sae}
 Encodable! 62F17E782DF0
 Identical re-encoding

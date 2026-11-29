@@ -689,7 +689,6 @@ def mkenv():
                                  example_rpaths=[],
                                  android=False,
                                  copy_libc=False,
-                                 static_stripped=False,
                                  set_copyright=False,
                                  asan=False,
                                  enc2=False,
@@ -923,10 +922,6 @@ def xed_args(env):
                           dest="test_perf",
                           help="Do performance test (on linux). Requires" + 
                           " specific external test binary.")
-    env.parser.add_option("--static-stripped", 
-                          action="store_true",
-                          dest="static_stripped",
-                          help="Make a static libxed.a renaming internal symbols")
     env.parser.add_option("--set-copyright", 
                           action="store_true",
                           dest="set_copyright",
@@ -1085,67 +1080,6 @@ def build_xed_ild_library(env, lib_env, lib_dag, sources_to_replace):
     env['shd_libild']  = lib_env.build_dir_join(dll)
     lib_dag.add(lib_env,u)
 
-
-def make_static_stripped_library(env, objs, obj_clean):
-    c = mbuild.plan_t(name='repack-and-clean',
-                       command=repack_and_clean,
-                       args=[obj_clean, objs],
-                       env=env,
-                       input=objs,
-                       output=obj_clean)
-    return c
-
-    
-def repack_and_clean(args, env):
-    """Run ld -r foo.o objs... and then use objcopy --redefine-syms=file
-    to redefine the internal symbols. The renamed obj file is packed
-    in to a static library. The "file" is a list of old new pairs, one
-    per line.  The public symbols come from the file
-    misc/API.NAMES.txt every other non-external label is considered
-    internal and gets renamed."""
-
-    tobj_clean = args[0]
-    objs = args[1]
-
-
-    # step 1: ld -r
-    ldcmd = env['toolchain'] + 'ld'
-    tobj_dirty = env.expand(env.build_dir_join('xed-tobj-dirty%(OBJEXT)s'))
-
-    repack_cmd = "{} -r -o {} {}".format(ldcmd, tobj_dirty, " ".join(objs))
-    mbuild.run_command(repack_cmd)
-
-    # step 2: extract a list of all symbols
-    nmcmd = env['toolchain'] + 'nm'
-    nm = "{} --defined-only {}".format(nmcmd, tobj_dirty)
-    all_syms_fn = env.build_dir_join('all-syms.txt')
-    mbuild.run_command_output_file(nm, output_file_name=all_syms_fn)
-
-    # step 3: parse the all_syms_fn.
-    all_syms = open(all_syms_fn, 'r').readlines()
-    all_syms = [x.strip() for x in  all_syms]
-    all_syms = set([x.split(' ',2)[2] for x in all_syms])
-
-    # step 4: subtract the public symbols
-    api_names_fn = env.src_dir_join(mbuild.join('misc','API.NAMES.txt'))
-    api_names = open(api_names_fn,'r').readlines()
-    api_names = set([x.strip() for x in  api_names])
-
-    private_syms = all_syms - api_names
-
-    # step 5: make rename file for the private symbols
-    redef_fn = env.build_dir_join('symbol-redef.txt')
-    f = open(redef_fn,"w")
-    for i,x in enumerate(private_syms):
-        f.write("{} xedint{}\n".format(x, i))
-    f.close()
-
-    # step 6: run objcopy, renaming the symbols
-    objcopy_cmd = env['toolchain'] + 'objcopy'
-    ocargs = "--redefine-syms={}".format(redef_fn) 
-    ocmd = "{} {} {} {}".format(objcopy_cmd, ocargs, tobj_dirty, tobj_clean)
-    mbuild.run_command(ocmd)
-    return (0, ["success"])
 
 def _get_check(wrds,n,default=None):
     if n < len(wrds):
@@ -1704,17 +1638,12 @@ def build_libxed(env,work_queue):
     # libxed
     if lib_env['shared']:
         u = lib_env.dynamic_lib(lib_objs, env['shd_libxed'])
-    elif env.on_linux() and lib_env['static_stripped']:
-        tobj_clean = env.expand(env.build_dir_join('xed-tobj-clean%(OBJEXT)s'))
-        u = make_static_stripped_library(lib_env, lib_objs, tobj_clean)
-        lib_dag.add(lib_env,u)
-        u = lib_env.static_lib([tobj_clean], env['link_libxed'])
     else:
         u = lib_env.static_lib(lib_objs, env['link_libxed'])
     lib_dag.add(lib_env,u)
 
     # libxed-ild
-    if env['decoder'] and not lib_env['static_stripped']:
+    if env['decoder']:
         build_xed_ild_library(env, lib_env, lib_dag, sources_to_replace)
 
     if lib_dag.cycle_check():
@@ -2523,6 +2452,7 @@ def _run_canned_tests(env,osenv):
         codes.append('APX')
         codes.append('AVX10_2')
         codes.append('ACE')
+        codes.append('ACE_V2')
         codes.append('AVX10_V2_AUX')
 
     if env['api_check']:
@@ -2611,13 +2541,15 @@ def verify_args(env):
         env['gnr'] = False
     if not env['gnr']:
         env['dmr'] = False
+    if not env['dmr']:
+        env['cor'] = False
     if not env['arl']:
         env['ptl'] = False
     if not env['srf']:
         env['cwf'] = False
     if not env['ptl']:
         env['nvl'] = False
-    if not env['dmr'] or not env['cwf'] or not env['nvl']: 
+    if not env['cor'] or not env['cwf'] or not env['nvl']: 
         env['future'] = False
         
     if env['use_elf_dwarf_precompiled']:

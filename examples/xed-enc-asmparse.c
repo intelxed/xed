@@ -1,6 +1,6 @@
 /* BEGIN_LEGAL 
 
-Copyright (c) 2025 Intel Corporation
+Copyright (c) 2026 Intel Corporation
 
   Licensed under the Apache License, Version 2.0 (the "License");
   you may not use this file except in compliance with the License.
@@ -312,7 +312,7 @@ static int process_rc_sae(char const* s,xed_encoder_operand_t* operand, xed_uint
 {
 #if defined(XED_SUPPORTS_AVX512)
     xed_uint_t i = *pos;
-    if (strcmp("{RNE-SAE}",s)==0) {
+    if (strcmp("{RN-SAE}",s)==0 || strcmp("{RNE-SAE}",s)==0) {
         check_too_many_operands(i+1);
         operand[i++] = xed_other(XED_OPERAND_ROUNDC,1);
         operand[i++] = xed_other(XED_OPERAND_SAE,1);

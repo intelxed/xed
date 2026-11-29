@@ -1,6 +1,6 @@
 /* BEGIN_LEGAL 
 
-Copyright (c) 2025 Intel Corporation
+Copyright (c) 2026 Intel Corporation
 
   Licensed under the Apache License, Version 2.0 (the "License");
   you may not use this file except in compliance with the License.
@@ -204,7 +204,8 @@ static char const* decorators[] = {
     "{K6}",
     "{K7}",
     "{Z}",
-    "{RNE-SAE}",
+    "{RN-SAE}",  // == "{RNE-SAE}"
+    "{RNE-SAE}", // == "{RN-SAE}"
     "{RD-SAE}",
     "{RU-SAE}",
     "{RZ-SAE}",

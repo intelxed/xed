@@ -293,6 +293,17 @@ def work(arg):
     isa_set_enum.print_enum()
     isa_set_enum.run_enumer()
 
+    # XED_FEATURE_VECTOR_MAX sized to fit the current XED_ISA_SET_ count
+    num_feature_words = max(1, (len(isa_set) + 63) // 64)
+    max_fe = codegen.xed_file_emitter_t(arg.xeddir,
+                                        arg.gendir,
+                                        'xed-chip-features-max.h',
+                                        shell_file=False,
+                                        is_private=False)
+    max_fe.start()
+    max_fe.write('#define XED_FEATURE_VECTOR_MAX %d\n' % num_feature_words)
+    max_fe.close()
+
     # the initialization file and header 
     chip_features_cfn = 'xed-chip-features-table.c'
     chip_features_hfn = 'xed-chip-features-table.h'
@@ -322,45 +333,23 @@ def work(arg):
     # make a set for each machine name
     spacing = "\n      |"
     for c in chips:
-        s0 = ['0']
-        s1 = ['0']
-        s2 = ['0']
-        s3 = ['0']
-        s4 = ['0']
-        s5 = ['0']
-        s6 = ['0']
+        buckets = [['0'] for _ in range(num_feature_words)]
         # loop over the features
         for f in  chip_features_dict[c]:
             feature_index = _feature_index(isa_set,f)
-
-            if feature_index < 64:
-                s0.append('(one<<XED_ISA_SET_%s)' % (f))
-            elif feature_index < 128:
-                s1.append('(one<<(XED_ISA_SET_%s-64))' % (f))
-            elif feature_index < 192:
-                s2.append('(one<<(XED_ISA_SET_%s-128))' % (f))
-            elif feature_index < 256:
-                s3.append('(one<<(XED_ISA_SET_%s-192))' % (f))
-            elif feature_index < 320:
-                s4.append('(one<<(XED_ISA_SET_%s-256))' % (f))
-            elif feature_index < 384:
-                s5.append('(one<<(XED_ISA_SET_%s-320))' % (f))
-            elif feature_index < 448:
-                s6.append('(one<<(XED_ISA_SET_%s-384))' % (f))
+            word = feature_index // 64  # which 64-bit bucket this ISA_SET's bit lives in
+            if word >= num_feature_words:
+                _die("ISA_SET {} (index {}) does not fit in XED_FEATURE_VECTOR_MAX={}".format(
+                     f, feature_index, num_feature_words))
+            if word == 0:
+                buckets[word].append('(one<<XED_ISA_SET_%s)' % (f))
             else:
-                # Increase XED_FEATURE_VECTOR_MAX (xed-chip-features.h) and add support
-                # for more indexes (above)
-                _die("Feature index >= 448. Need another features array")
+                # 64*word is this word's starting bit offset; the C compiler does the subtraction once it
+                # resolves XED_ISA_SET_%s's real enum value
+                buckets[word].append('(one<<(XED_ISA_SET_%s-%d))' % (f, 64*word))
 
-        s0s = spacing.join(s0)
-        s1s = spacing.join(s1)
-        s2s = spacing.join(s2)
-        s3s = spacing.join(s3)
-        s4s = spacing.join(s4)
-        s5s = spacing.join(s5)
-        s6s = spacing.join(s6)
-        
-        for i,x in enumerate([s0s, s1s, s2s,s3s, s4s, s5s, s6s]):
+        for i,bucket in enumerate(buckets):
+            x = spacing.join(bucket)  # OR together every ISA_SET bit that lands in this word
             fo.add_code_eol("xed_chip_features[XED_CHIP_{}][{}] = {}".format(c, i, x))
 
     cfe.write(fo.emit())
@@ -380,6 +369,7 @@ def work(arg):
                chip_enum.src_full_file_name,
                isa_set_enum.hdr_full_file_name,
                isa_set_enum.src_full_file_name,
+               max_fe.full_file_name,
                hfe.full_file_name, 
                cfe.full_file_name],
              chips, isa_set)

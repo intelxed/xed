@@ -516,6 +516,54 @@ static void print_seg_prefix_for_suppressed_operands(
     }
 }
 
+static xed_operand_convert_enum_t
+xed_get_rc_sae_conversion(const xed_decoded_inst_t* p)
+{
+#if defined(XED_SUPPORTS_AVX512)
+    if (xed3_operand_get_roundc(p)) // AVX512 rounding implies SAE
+        return XED_OPERAND_CONVERT_ROUNDC;
+    if (xed3_operand_get_sae(p))
+        return XED_OPERAND_CONVERT_SAESTR;
+#endif
+    (void) p;
+    return XED_OPERAND_CONVERT_INVALID;
+}
+
+static xed_bool_t
+cvt_is_rc_sae(xed_operand_convert_enum_t cvt)
+{
+#if defined(XED_SUPPORTS_AVX512)
+    return cvt == XED_OPERAND_CONVERT_ROUNDC ||
+           cvt == XED_OPERAND_CONVERT_SAESTR;
+#else
+    (void) cvt;
+    return 0;
+#endif
+}
+
+/* RC/SAE is emitted as a standalone operand, not as a decoration of the
+ * operand that carries it. */
+static void
+xed_print_rc_sae_operand(xed_print_info_t* pi,
+                         xed_operand_convert_enum_t cvt)
+{
+    xed_assert(pi != NULL);
+    xed_assert(cvt_is_rc_sae(cvt));
+    xed_operand_spacer(pi);
+    if (pi->format_options.xml_a)
+        xed_pi_strcat(pi,"<OPERAND>");
+    pi->blen = xed_print_cvt(pi->p, pi->buf, pi->blen, cvt);
+    xml_print_end(pi,"OPERAND");
+    pi->emitted = 1;
+}
+
+static xed_bool_t
+operand_is_immediate(xed_operand_t const* const op)
+{
+    xed_operand_enum_t op_name = xed_operand_name(op);
+    return op_name == XED_OPERAND_IMM0 || op_name == XED_OPERAND_IMM1;
+}
+
 static void
 xed_print_operand_decorations(
     xed_print_info_t* pi,
@@ -530,6 +578,9 @@ xed_print_operand_decorations(
             xed_operand_convert_enum_t v = xed_operand_convert[cvt_idx][i];
             if (v == XED_OPERAND_CONVERT_INVALID || v >=  XED_OPERAND_CONVERT_LAST){
                 break;
+            }
+            else if (cvt_is_rc_sae(v)) { // printed as a standalone operand
+                continue;
             }
             else if (v > XED_OPERAND_CONVERT_MULTIREG_START){ // print +N notation for sequential regs
                 char numStr[MULTI_REG_BUF_LEN];
@@ -1202,6 +1253,7 @@ xed_decoded_inst_dump_intel_format_internal(xed_print_info_t* pi)
     unsigned int noperands;
     const char* instruction_name=0 ;
     const xed_inst_t* xi = xed_decoded_inst_inst(pi->p);
+    xed_operand_convert_enum_t rc_sae_cvt = xed_get_rc_sae_conversion(pi->p);
     
     if (!xi)
         return 0;
@@ -1239,10 +1291,20 @@ xed_decoded_inst_dump_intel_format_internal(xed_print_info_t* pi)
         }
         else
         {
+            // Intel prints RC/SAE ahead of any trailing immediates
+            if (rc_sae_cvt != XED_OPERAND_CONVERT_INVALID &&
+                operand_is_immediate(xed_inst_operand(xi,i)))
+            {
+                xed_print_rc_sae_operand(pi, rc_sae_cvt);
+                rc_sae_cvt = XED_OPERAND_CONVERT_INVALID;
+            }
             pi->operand_indx=i;
             xed_print_operand(pi);
         }
     }
+
+    if (rc_sae_cvt != XED_OPERAND_CONVERT_INVALID) // no trailing immediate
+        xed_print_rc_sae_operand(pi, rc_sae_cvt);
     
     if (pi->extra_index_operand != XED_REG_INVALID) {
         xed_operand_spacer(pi);
@@ -1272,6 +1334,7 @@ xed_decoded_inst_dump_att_format_internal(
     const xed_operand_values_t* ov = xed_decoded_inst_operands_const(pi->p);  
     const char* instruction_name = 0;
     const char* suffix = 0;
+    xed_operand_convert_enum_t rc_sae_cvt = xed_get_rc_sae_conversion(pi->p);
     
     if (!xi)
         return 0;
@@ -1381,6 +1444,14 @@ xed_decoded_inst_dump_att_format_internal(
                 }
                 continue;
             }
+        }
+
+        // AT&T: RC/SAE trails the immediates
+        if (rc_sae_cvt != XED_OPERAND_CONVERT_INVALID &&
+            !operand_is_immediate(op))
+        {
+            xed_print_rc_sae_operand(pi, rc_sae_cvt);
+            rc_sae_cvt = XED_OPERAND_CONVERT_INVALID;
         }
 
         if (pi->emitted)

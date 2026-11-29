@@ -1,6 +1,6 @@
 /* BEGIN_LEGAL 
 
-Copyright (c) 2024 Intel Corporation
+Copyright (c) 2026 Intel Corporation
 
   Licensed under the Apache License, Version 2.0 (the "License");
   you may not use this file except in compliance with the License.
@@ -123,7 +123,12 @@ xed_ild_get_rm(const xed_decoded_inst_t* ild) {
     return xed_modrm_rm(modrm);
 }
 
-/* compressed operand getters */
+/* Compressed operand getters:
+ * Used by the ILD hash key. ild_cdict.py replaces a constraint by its
+ * compressed form when every pattern in a (map,opcode) bin uses it only as
+ * ==v / !=v / don't-care, which shrinks the hash. The generated key code
+ * calls xed3_operand_get_<lowercase token>, so the names must match the
+ * tokens in ild_cdict.py. */
 static XED_INLINE xed_uint_t
 xed3_operand_get_mod3(const xed_decoded_inst_t* ild) {
     return xed3_operand_get_mod(ild) == 3;
@@ -132,6 +137,11 @@ xed3_operand_get_mod3(const xed_decoded_inst_t* ild) {
 static XED_INLINE xed_uint_t
 xed3_operand_get_rm4(const xed_decoded_inst_t* ild) {
     return xed3_operand_get_rm(ild) == 4;
+}
+
+static XED_INLINE xed_uint_t
+xed3_operand_get_mode64(const xed_decoded_inst_t* ild) {
+    return xed3_operand_get_mode(ild) == XED_GRAMMAR_MODE_64;
 }
 
 static XED_INLINE xed_uint_t

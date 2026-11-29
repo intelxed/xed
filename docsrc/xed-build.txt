@@ -29,7 +29,7 @@
 @mainpage *INTERNAL* Intel&reg; XED Build Guide
 @endif
 
-April 2026
+November 2026
 
 @section INTRO Introduction
 
@@ -304,7 +304,7 @@ Options:
                         be located.
   -v VERBOSE, --verbose=VERBOSE
                         Verbosity level. Defaults to value passed to env_t()
-  --compiler=COMPILER   Compiler (ms,gnu,clang). Default is gnu on linux and 
+  --compiler=COMPILER   Compiler (ms,gnu,clang). Default is gnu on linux and
                         ms on windows.
   --debug               Debug build
   --shared              Shared DLL build
@@ -327,18 +327,21 @@ Options:
                         Compiler toolchain
   --toolchain-vs=TOOLCHAIN_VS
                         Visual Studio root directory for MSVS setup override.
-                        For MSVS 2017 and newer, include the edition
-                        (e.g. .../Microsoft Visual Studio/2022/Professional).
-                        Requires --compiler=ms and --msvs-version.
+                        For MSVS 2017 and newer, include the edition (e.g.
+                        .../Microsoft Visual Studio/2022/Professional).
   --msvs-version=MSVS_VERSION, --msvc-version=MSVS_VERSION, --msvsversion=MSVS_VERSION, --msvcversion=MSVS_VERSION
                         MSVS version 6=VC98, 7=VS .Net 2003, 8=VS 2005,
                         9=VS2008, 10=VS 2010/DEV10, 11=VS2012/DEV11,
-                        12=VS2013, 14=VS2015, 15=VS2017, 16=VS2019, 17=VS2022, 18=VS2026
-                        This sets certain flags and idioms for quirks in some
-                        compilers.
+                        12=VS2013, 14=VS2015, 15=VS2017, 16=VS2019, 17=VS2022,
+                        18=VS2026. This sets certain flags and idioms for
+                        quirks in some compilers.
   --setup-msvc, --setup-msvs, --msvs-setup, --msvc-setup
                         Use the value of the --msvc-version to initialize the
                         MSVC configuration.
+  --no-mscrt            No implicit MSVC CRT-library build knob (/MT[d],
+                        /MD[d])
+  --icc-version=ICC_VERSION, --iccver=ICC_VERSION, --icc-ver=ICC_VERSION
+                        ICC/ICL version 7, 8, 9, 10, 11
   --gcc-version=GCC_VERSION, --gccversion=GCC_VERSION, --gcc-ver=GCC_VERSION
                         GCC version, with dots as in 2.96, 3.4.3, 4.2.0, etc.
   --cc=CC               full path to C compiler
@@ -372,8 +375,11 @@ Options:
   --messages            Enable use xed's debug messages
   --no-pedantic         Disable -pedantic (gnu/clang compilers).
   --asserts             Enable use xed's asserts
+  --no-api-check        Disable API input validation checks
   --clr                 Compile for Microsoft CLR
   --no-werror           Disable use of -Werror on GNU compiles
+  --security-level=SECURITY_LEVEL
+                        Security build level: 1(Medium), 2(High), 3(Highest)
   --show-dag            Show the dependence DAG
   --ext=EXT             Add extension files of the form pattern-name:file-
                         name.txt
@@ -387,33 +393,34 @@ Options:
                         Tests directories extension
   --default-isa-extf=DEFAULT_ISA
                         Override the default ISA files.cfg file
-  --no-avx512           Do not include AVX512 (nor down-stream unrelated
-                        technologies).
-  --no-ivb              Do not include IVB.
-  --no-hsw              Do not include HSW.
-  --no-mpx              Do not include MPX.
-  --no-cet              Do not include CET.
-  --no-knl              Do no include KNL AVX512{PF,ER}.
-  --no-knm              Do not include KNM.
-  --no-skl              Do not include SKL (Skylake Client).
-  --no-skx              Do not include SKX (Skylake Server).
-  --no-clx              Do not include CLX (Cascade Lake Server).
-  --no-cpx              Do not include CPX (Cooper Lake Server).
-  --no-cnl              Do not include CNL.
-  --no-icl              Do not include ICL.
-  --no-tgl              Do not include TGL.
-  --no-adl              Do not include ADL.
-  --no-spr              Do not include SPR.
-  --no-future           Do not include future NI.
-  --no-amd              Disable AMD public instructions
-  --no-via              Disable VIA public instructions
-  --no-lakefield        Disable lakefield public instructions
-  --no-gnr              Disable Granite Rapids public instructions
-  --no-srf              Disable Sierra Forest public instructions
-  --no-cwf              Disable Clearwater Forest public instructions
-  --no-ptl              Disable Panther Lake public instructions
-  --no-emr              Disable Emerald Rapids public instructions
-  --no-arl              Disable Arrow Lake public instructions
+  --no-gnr              Do not include gnr
+  --no-cet              Do not include cet
+  --no-adl              Do not include adl
+  --no-cnl              Do not include cnl
+  --no-arl              Do not include arl
+  --no-clx              Do not include clx
+  --no-ptl              Do not include ptl
+  --no-avx512           Do not include avx512 (nor downstream 
+                        unrelated technologies).
+  --no-amd              Do not include amd
+  --no-mpx              Do not include mpx
+  --no-cpx              Do not include cpx
+  --no-emr              Do not include emr
+  --no-skx              Do not include skx
+  --no-skl              Do not include skl
+  --no-spr              Do not include spr
+  --no-srf              Do not include srf
+  --no-tgl              Do not include tgl
+  --no-cwf              Do not include cwf
+  --no-nvl              Do not include nvl
+  --no-knm              Do not include knm
+  --no-future           Do not include future
+  --no-knl              Do not include knl
+  --no-via              Do not include via
+  --no-dmr              Do not include dmr
+  --no-cor              Do not include cor
+  --no-lakefield        Do not include lakefield
+  --no-icl              Do not include icl
   --dbghelp             Use dbghelp.dll on windows.
   --prefix=PREFIX_DIR   XED System install directory.
   --prefix-lib-dir=PREFIX_LIB_DIR
@@ -425,7 +432,6 @@ Options:
   --limit-strings       Remove some strings to save space.
   --no-encoder          Disable the encoder
   --no-decoder          Disable the decoder
-  --no-api-check        Disable API input validation checks
   --generator-options=GENERATOR_OPTIONS
                         Options to pass through for the decode generator
   --legal-header=LEGAL_HEADER
@@ -447,11 +453,10 @@ Options:
   --strip=STRIP         Path to strip binary. (Linux only)
   --pti-test            INTERNAL TESTING OPTION.
   --compress-operands   use bit-fields to compress the operand storage.
-  --add-orphan-inst-to-chip=CHIP
+  --add-orphan-inst-to-chip=ADD_ORPHAN_INST_TO_CHIP
                         Add orphan isa-sets to the specified chip definition.
   --test-perf           Do performance test (on linux). Requires specific
                         external test binary.
-  --static-stripped     Make a static libxed.a renaming internal symbols
   --set-copyright       Set the Intel copyright on Windows XED executable
   --asan                Use Address Sanitizer (on linux)
   --enc2                Build the enc2 fast encoder. Longer build.
@@ -459,10 +464,14 @@ Options:
   --enc2-test-checked   Build the enc2 fast encoder *tests*. Test the checked
                         interface. Longer build.
   --enc2-operands-checked
-                        A more strict testing of enc2 - validates operand values 
-                        as well as iforms
+                        A more strict testing of enc2 - validates operand
+                        values as well as iforms
   --encoder-chip=ENCODER_CHIP
                         Specific encoder chip. Default is ALL
+  --py-export           Export XED APIs with a '_py' suffixed func name
+  --xedpy               Build and include XedPy, the high-level Python wrapper
+                        for XED. This enables shared library and Python API
+                        export, and installs Python examples.
   --setup-hooks         Copies git hook scripts locally and exits. Does NOT
                         build XED
 @endcode

@@ -27,6 +27,7 @@ XED can encode and decode. This is the primary input to the XED generator.
 """
 import sys
 import re
+from typing import Optional
 import collections
 import patterns
 import slash_expand
@@ -156,11 +157,13 @@ def _get_mempop_width_code(v):
             return op.oc2
     genutil.die("Could not find evex memop for {}".format(v.iclass))
 
-def get_scc_value(v) -> int:
-    """Retrieve SCC value (SC3...SC0 bits) for APX SCC instructions (VEXDEST4 and MASK)"""
+def get_scc_value(v) -> Optional[int]:
+    """Retrieve SCC value (SC3...SC0 bits) for APX SCC instructions (VEXDEST4 and MASK).
+    If SCC is NOT constrained by the pattern, return None."""
     scc_match =  re.search(r'SCC=(\d+)', v.pattern)
-    assert scc_match, 'APX SCC instruction with no SCC value'
-    return int(scc_match.group(1))
+    if scc_match :
+        return int(scc_match.group(1))
+    return None
 
 def _set_eosz(v):
     eosz = 'oszall'
@@ -793,9 +796,9 @@ class xed_reader_t(object):
                 v.nd=1
 
             v.is_apx_scc: bool = False
-            if 'EVAPX_SCC()' in v.pattern:
+            if 'EVAPX_SCC_DFV()' in v.pattern:
                 v.is_apx_scc = True
-                v.scc_val: int = get_scc_value(v)
+                v.scc_val: Optional[int] = get_scc_value(v)
 
             is_allowed_rex2 = (v.space == 'legacy' and v.map in [0,1] and v.mode_restriction in ['unspecified', 2])
 

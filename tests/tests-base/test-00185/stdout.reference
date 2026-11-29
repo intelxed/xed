@@ -1,2 +1,4 @@
+HOST CPUID: available
+HOST TIME: available
 PARSING BYTES: 8b 44 18 00 
 0: mov eax, dword ptr [eax+ebx*1]

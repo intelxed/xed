@@ -21,6 +21,7 @@ END_LEGAL */
 /// which can be used for customisable ISA support
 
 #include "xed/xed-interface.h"
+#include "xed/xed-get-time.h"
 #include "xed-examples-util.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -250,7 +251,7 @@ static void decode_with_features(xed_decoded_inst_t *xedd,
 {
     xed_chip_features_t chip_features;
     xed_chip_enum_t init_chip = XED_CHIP_ALL;
-    xed_uint32_t eax, ebx, ecx, edx;
+    xed_uint32_t eax, ebx, ecx, edx, max_leaf = 0;
     printf("Using decode_with_features(), Repeat=%s\n", repeat ? "True" : "False");
 
     /* Initialize chip_features with support for the latest and newest ISA (XED_CHIP_ALL) */
@@ -264,57 +265,68 @@ static void decode_with_features(xed_decoded_inst_t *xedd,
     xed_modify_chip_features(&chip_features, XED_ISA_SET_CET, 1);
 #endif
 
-    /* Modify dual-encoding ISA support according to the host CPUID */
+    /* Modify dual-encoding ISA support according to the host CPUID.*/
+    if (get_cpuid(0, 0, &eax, &ebx, &ecx, &edx))
+        max_leaf = eax;
+    else
+        printf("Host CPUID is not available, keeping XED_CHIP_ALL defaults\n");
+
 #if defined(XED_ISA_SET_LZCNT_DEFINED)
     // XED_ISA_SET_LZCNT : lzcnt.80000001.0.ecx.5
-    get_cpuid(0x80000001, 0, &eax, &ebx, &ecx, &edx);
-    xed_modify_chip_features(&chip_features, XED_ISA_SET_LZCNT, get_bit32(ecx, 5));
+    if (get_cpuid(0x80000001, 0, &eax, &ebx, &ecx, &edx))
+        xed_modify_chip_features(&chip_features, XED_ISA_SET_LZCNT, get_bit32(ecx, 5));
 #endif
 #if defined(XED_ISA_SET_WBNOINVD_DEFINED)
     // XED_ISA_SET_WBNOINVD : wbnoinvd.80000008.0.ebx.9
-    get_cpuid(0x80000008, 0, &eax, &ebx, &ecx, &edx);
-    xed_modify_chip_features(&chip_features, XED_ISA_SET_WBNOINVD, get_bit32(ebx, 9));
+    if (get_cpuid(0x80000008, 0, &eax, &ebx, &ecx, &edx))
+        xed_modify_chip_features(&chip_features, XED_ISA_SET_WBNOINVD, get_bit32(ebx, 9));
 #endif
-    
+
     /***************************/
     /* Leaf = 0x7, subleaf = 0 */
-    get_cpuid(0x7, 0, &eax, &ebx, &ecx, &edx);
-
+    if (get_cpuid(0x7, 0, &eax, &ebx, &ecx, &edx)) {
+        if (max_leaf < 7)
+            eax = ebx = ecx = edx = 0;
 #if defined(XED_ISA_SET_BMI1_DEFINED)
-    // XED_ISA_SET_BMI1 : bmi1.7.0.ebx.3
-    xed_modify_chip_features(&chip_features, XED_ISA_SET_BMI1, get_bit32(ebx, 3));
+        // XED_ISA_SET_BMI1 : bmi1.7.0.ebx.3
+        xed_modify_chip_features(&chip_features, XED_ISA_SET_BMI1, get_bit32(ebx, 3));
 #endif
 #if defined(XED_ISA_SET_CLDEMOTE_DEFINED)
-    // XED_ISA_SET_CLDEMOTE : cldemote.7.0.ecx.25
-    xed_modify_chip_features(&chip_features, XED_ISA_SET_CLDEMOTE, get_bit32(ecx, 25));
+        // XED_ISA_SET_CLDEMOTE : cldemote.7.0.ecx.25
+        xed_modify_chip_features(&chip_features, XED_ISA_SET_CLDEMOTE, get_bit32(ecx, 25));
 #endif
 #if defined(XED_MPX)
-    // XED_ISA_SET_MPX : mpx.7.0.ebx.14
-    xed_modify_chip_features(&chip_features, XED_ISA_SET_MPX, get_bit32(ebx, 14));
+        // XED_ISA_SET_MPX : mpx.7.0.ebx.14
+        xed_modify_chip_features(&chip_features, XED_ISA_SET_MPX, get_bit32(ebx, 14));
 #endif
+    }
 
     /***************************/
     /* Leaf = 0x7, subleaf = 0x1 */
-    get_cpuid(0x7, 0x1, &eax, &ebx, &ecx, &edx);
-
+    if (get_cpuid(0x7, 0x1, &eax, &ebx, &ecx, &edx)) {
+        if (max_leaf < 7)
+            eax = ebx = ecx = edx = 0;
 #if defined(XED_ISA_SET_ICACHE_PREFETCH_DEFINED)
-    // XED_ISA_SET_ICACHE_PREFETCH : icache_prefetch.7.1.edx.14
-    xed_modify_chip_features(&chip_features, XED_ISA_SET_ICACHE_PREFETCH,
-                             get_bit32(edx, 14));
+        // XED_ISA_SET_ICACHE_PREFETCH : icache_prefetch.7.1.edx.14
+        xed_modify_chip_features(&chip_features, XED_ISA_SET_ICACHE_PREFETCH,
+                                 get_bit32(edx, 14));
 #endif
 #if defined(XED_ISA_SET_MOVRS_DEFINED)
-    // XED_ISA_SET_MOVRS : movrs.7.1.eax.31
-    xed_modify_chip_features(&chip_features, XED_ISA_SET_MOVRS, get_bit32(eax, 31));
+        // XED_ISA_SET_MOVRS : movrs.7.1.eax.31
+        xed_modify_chip_features(&chip_features, XED_ISA_SET_MOVRS, get_bit32(eax, 31));
 #endif
+    }
 
     /***************************/
     /* Leaf = 0x7, subleaf = 2 */
-    get_cpuid(0x7, 0x2, &eax, &ebx, &ecx, &edx);
-
-#if defined(XED_ISA_SET_IBHF)
-    // XED_ISA_SET_IBHF : bhi_ctrl.7.2.edx.4
-    xed_modify_chip_features(&chip_features, XED_ISA_SET_IBHF, get_bit32(edx, 4));
+    if (get_cpuid(0x7, 0x2, &eax, &ebx, &ecx, &edx)) {
+        if (max_leaf < 7)
+            eax = ebx = ecx = edx = 0;
+#if defined(XED_ISA_SET_IBHF_DEFINED)
+        // XED_ISA_SET_IBHF : bhi_ctrl.7.2.edx.4
+        xed_modify_chip_features(&chip_features, XED_ISA_SET_IBHF, get_bit32(edx, 4));
 #endif
+    }
 
     /***************************/
 
@@ -331,6 +343,30 @@ static void decode_with_features(xed_decoded_inst_t *xedd,
     }
 }
 
+/*
+ * Live check of the host-dependent helpers used by this example (-host-check).
+ * Prints a host-independent verdict and lets the normal processing continue,
+ * so it can be added to regression tests: on x86 hosts both CPUID and the
+ * time-stamp counter must be available.
+ */
+static void host_check(void)
+{
+    const xed_uint32_t marker = 0xA5A5A5A5;
+    xed_uint32_t eax = marker, ebx = marker, ecx = marker, edx = marker;
+    xed_bool_t cpuid_ok, time_ok;
+
+    /* Leaf 0: eax is the max basic leaf (>= 1 on any x86 CPU). The marker
+       detects outputs that get_cpuid() did not write. */
+    cpuid_ok = get_cpuid(0, 0, &eax, &ebx, &ecx, &edx) &&
+               eax != 0 && eax != marker &&
+               ebx != marker && ecx != marker && edx != marker;
+
+    time_ok = (xed_get_time() != 0);
+
+    printf("HOST CPUID: %s\n", cpuid_ok ? "available" : "unavailable");
+    printf("HOST TIME: %s\n", time_ok ? "available" : "unavailable");
+}
+
 int main(int argc, char **argv)
 {
     xed_uint_t argcu = (xed_uint_t)argc;
@@ -340,7 +376,7 @@ int main(int argc, char **argv)
     xed_machine_mode_enum_t mmode;
     xed_address_width_enum_t stack_addr_width;
     const char *decode_text = 0;
-    xed_uint_t i, bytes, len, de_method = 0, repeat = 0;
+    xed_uint_t i, bytes, len, de_method = 0, repeat = 0, do_host_check = 0;
 
     // one time initialization 
     xed_tables_init();
@@ -373,9 +409,14 @@ int main(int argc, char **argv)
         }
         else if (strcmp(argv[i], "-repeat") == 0)
             repeat = 1;
+        else if (strcmp(argv[i], "-host-check") == 0)
+            do_host_check = 1;
         else 
             break;
     }
+
+    if (do_host_check)
+        host_check();
 
     xed_format_set_options(format_options);
 
